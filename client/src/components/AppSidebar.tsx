@@ -23,12 +23,14 @@ import {
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/lib/auth-context";
 
 interface AppSidebarProps {
   userRole?: "admin" | "supervisor" | "employee";
 }
 
 export function AppSidebar({ userRole = "admin" }: AppSidebarProps) {
+  const { user, logout } = useAuth();
   const [location] = useLocation();
 
   const adminItems = [
@@ -104,16 +106,17 @@ export function AppSidebar({ userRole = "admin" }: AppSidebarProps) {
         <div className="flex items-center gap-3">
           <Avatar className="h-9 w-9">
             <AvatarImage src="" />
-            <AvatarFallback>AD</AvatarFallback>
+            <AvatarFallback>{user?.fullName?.charAt(0) || 'U'}</AvatarFallback>
           </Avatar>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate">Admin Usuario</p>
-            <p className="text-xs text-muted-foreground truncate">admin@nxg.com</p>
+            <p className="text-sm font-medium truncate">{user?.fullName || 'Usuario'}</p>
+            <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
           </div>
           <Button
             variant="ghost"
             size="icon"
             className="shrink-0"
+            onClick={() => logout()}
             data-testid="button-logout"
           >
             <LogOut className="h-4 w-4" />

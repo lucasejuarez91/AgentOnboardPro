@@ -1,10 +1,37 @@
 import express, { type Request, Response, NextFunction } from "express";
+import session from "express-session";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { seedDatabase } from "./seed";
+import { storage } from "./storage";
 
 const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
+
+// Configure sessions
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'nxlearn-secret-key-change-in-production',
+  resave: false,
+  saveUninitialized: false,
+  cookie: {
+    secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    maxAge: 24 * 60 * 60 * 1000, // 24 hours
+  }
+}));
+
+// Middleware to load user from session
+app.use(async (req, res, next) => {
+  if (req.session?.userId) {
+    const user = await storage.getUser(req.session.userId);
+    if (user) {
+      const { password, ...userWithoutPassword } = user;
+      req.user = userWithoutPassword;
+    }
+  }
+  next();
+});
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -37,6 +64,15 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Seed database with sample data (only in development)
+  if (app.get("env") === "development") {
+    const users = await import("./storage").then(m => m.storage.listUsers());
+    if (users.length === 0) {
+      log("Seeding database with sample data...");
+      await seedDatabase();
+    }
+  }
+
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {

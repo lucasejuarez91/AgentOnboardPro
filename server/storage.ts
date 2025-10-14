@@ -91,6 +91,7 @@ export interface IStorage {
   createCertificate(certificate: InsertCertificate): Promise<Certificate>;
   getUserCertificates(userId: string): Promise<Certificate[]>;
   getCertificate(certificateId: string): Promise<Certificate | undefined>;
+  updateCertificate(id: string, certificate: Partial<InsertCertificate>): Promise<Certificate | undefined>;
 }
 
 export class DbStorage implements IStorage {
@@ -293,6 +294,11 @@ export class DbStorage implements IStorage {
 
   async getCertificate(certificateId: string): Promise<Certificate | undefined> {
     const result = await db.select().from(certificates).where(eq(certificates.certificateId, certificateId)).limit(1);
+    return result[0];
+  }
+
+  async updateCertificate(id: string, certificate: Partial<InsertCertificate>): Promise<Certificate | undefined> {
+    const result = await db.update(certificates).set(certificate).where(eq(certificates.id, id)).returning();
     return result[0];
   }
 }
